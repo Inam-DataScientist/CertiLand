@@ -11,7 +11,6 @@
 [![PyYAML](https://img.shields.io/badge/PyYAML-%E2%89%A56.0-CB171E)](https://pyyaml.org/)
 <br>
 [![Tests](https://img.shields.io/badge/tests-58%20passed-2EA44F?logo=pytest&logoColor=white)](#-testing)
-[![Runtime](https://img.shields.io/badge/runtime-CPU%20only-6E7781)](#-installation)
 [![Dataset](https://img.shields.io/badge/dataset-none%20required-6E7781)](#-overview)
 [![License](https://img.shields.io/badge/license-MIT-0969DA)](LICENSE)
 <br>
