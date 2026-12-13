@@ -1,690 +1,205 @@
-# CertiLand
-
-### Shielded Reinforcement Learning with Temporal-Logic Verification
-
 <div align="center">
 
+# 🛬 CertiLand
+
+### Shielded Reinforcement Learning with Certified Safety for UAV Landing
+
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![NumPy](https://img.shields.io/badge/NumPy-supported-013243?logo=numpy&logoColor=white)](https://numpy.org/)
-[![SciPy](https://img.shields.io/badge/SciPy-supported-8CAAE6?logo=scipy&logoColor=white)](https://scipy.org/)
-[![Tests](https://img.shields.io/badge/tests-49-passing-success)](#testing)
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-success)](.github/workflows/ci.yml)
-[![CPU](https://img.shields.io/badge/runtime-CPU%20only-lightgrey)](#installation)
+[![NumPy](https://img.shields.io/badge/NumPy-%E2%89%A51.24-013243?logo=numpy&logoColor=white)](https://numpy.org/)
+[![SciPy](https://img.shields.io/badge/SciPy-%E2%89%A51.10-8CAAE6?logo=scipy&logoColor=white)](https://scipy.org/)
+[![Matplotlib](https://img.shields.io/badge/Matplotlib-%E2%89%A53.7-11557C)](https://matplotlib.org/)
+[![PyYAML](https://img.shields.io/badge/PyYAML-%E2%89%A56.0-CB171E)](https://pyyaml.org/)
+<br>
+[![Tests](https://img.shields.io/badge/tests-58%20passed-2EA44F?logo=pytest&logoColor=white)](#-testing)
+[![Runtime](https://img.shields.io/badge/runtime-CPU%20only-6E7781)](#-installation)
+[![Dataset](https://img.shields.io/badge/dataset-none%20required-6E7781)](#-overview)
+[![License](https://img.shields.io/badge/license-MIT-0969DA)](LICENSE)
+<br>
+![LTL](https://img.shields.io/badge/logic-LTL-8250DF)
+![CTL](https://img.shields.io/badge/logic-CTL-8250DF)
+![PCTL](https://img.shields.io/badge/logic-PCTL-8250DF)
+![Shielding](https://img.shields.io/badge/safe%20RL-shielding-D73A49)
+![Model checking](https://img.shields.io/badge/verification-model%20checking-D73A49)
 
 </div>
 
 ---
 
-## Overview
+## 📖 Overview
 
-**CertiLand** is a self-contained Python implementation for experimenting with:
+CertiLand keeps model-free reinforcement learning for UAV landing safe **during training** and certifies the learned policy **after training**.
 
-- temporal-logic specifications
-- LTL formula processing
-- monitor construction
-- safety-shield synthesis
-- shielded reinforcement learning
-- CTL/PCTL verification
-- statistical model checking
-- counterexample generation
-- reproducible experiments
+- 🧭 **LTL** specifies collision, no-fly-zone, geofence, battery and landing-deadline requirements and is compiled into a progression monitor.
+- 🛡️ A **safety game** against worst-case wind gusts yields a shield that is safe for any learner and maximally permissive.
+- 🤖 **Shielded learning** with tabular Q-learning or a masked DQN.
+- ✅ **CTL** certifies the deployed policy in the worst case and returns counterexamples.
+- 📊 **PCTL** computes exact landing probabilities, expected flight time and the risk of relaxed shields, cross-checked by statistical model checking.
 
-The repository is intentionally lightweight and runs on **CPU using NumPy/SciPy**.
-
-No external training dataset is required.
+<div align="center">
+<img src="docs/framework.png" alt="CertiLand framework" width="95%">
+<br>
+<sub><b>CertiLand framework.</b> (A) offline shield synthesis, (B) shielded learning, (C) post-hoc certification.</sub>
+</div>
 
 ---
 
-## Project Structure
+## 🗂️ Repository Structure
 
 ```text
-SafeLand/
-│
-├── src/
-│   └── safeland/
-│       │
-│       ├── config.py
-│       │
-│       ├── world.py
-│       │
-│       ├── product.py
-│       │
-│       ├── shield.py
-│       │
-│       ├── rl.py
-│       │
-│       ├── verification.py
-│       │
-│       ├── experiment.py
-│       │
-│       ├── plots.py
-│       │
-│       └── logic/
-│           ├── ltl.py
-│           ├── ctl.py
-│           └── pctl.py
-│
-├── tests/
-│
+CertiLand/
 ├── configs/
-│   └── default.yaml
-│
+│   └── default.yaml          # world, specification, learning and evaluation settings
+├── docs/
+│   └── framework.png         # framework figure
 ├── scripts/
-│   └── reproduce.sh
-│
-├── results/
-│
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-│
+│   ├── experiments.py        # logic ablation, bounded-gust, mismatch, robust, DQN, lambda
+│   ├── case_studies.py       # deadline and scalability studies
+│   ├── tables.py             # result tables
+│   └── reproduce.sh          # all experiments
+├── src/certiland/
+│   ├── config.py             # configuration
+│   ├── world.py              # UAV landing MDP
+│   ├── logic/
+│   │   ├── ltl.py            # LTL parser, progression, monitor
+│   │   ├── ctl.py            # CTL model checker
+│   │   └── pctl.py           # PCTL model checker
+│   ├── product.py            # product MDP
+│   ├── shield.py             # sure, probabilistic and robust shields, certificate
+│   ├── bounded.py            # bounded-gust shield
+│   ├── rl.py                 # shielded Q-learning, Lagrangian baseline
+│   ├── deep.py               # masked DQN
+│   ├── verification.py       # closed-loop certification, SMC, counterexamples
+│   ├── ablation.py           # logic ablation
+│   ├── experiment.py         # experiment runner
+│   ├── plots.py              # figures
+│   └── cli.py                # command-line interface
+├── tests/                    # unit tests
 ├── pyproject.toml
 ├── LICENSE
 └── README.md
-````
-
----
-
-# Modules
-
-## `src/safeland/config.py`
-
-Configuration management.
-
-Provides:
-
-* validated configuration objects
-* YAML configuration loading
-* command-line overrides
-* reproducible configuration handling
-
-Example:
-
-```text
---set world.wind_prob=0.4
---set rl.episodes=50000
 ```
 
 ---
 
-## `src/safeland/world.py`
+## ⚙️ Installation
 
-Defines the environment and transition dynamics used by the experiments.
-
-The environment includes:
-
-* UAV position
-* altitude
-* battery state
-* wind
-* no-fly regions
-* buildings
-* geofence
-* landing locations
-* terminal states
-
----
-
-## `src/safeland/logic/ltl.py`
-
-LTL processing utilities.
-
-Includes:
-
-* LTL syntax
-* parsing
-* formula progression
-* simplification
-* monitor construction
-
----
-
-## `src/safeland/logic/ctl.py`
-
-CTL processing and explicit-state model checking.
-
-Supports the main CTL operators used by the verification pipeline, including:
-
-```text
-EX
-AX
-EU
-AU
-EG
-AG
-EF
-AF
-```
-
----
-
-## `src/safeland/logic/pctl.py`
-
-PCTL utilities for discrete-time Markov chains.
-
-Includes support for:
-
-* until properties
-* bounded until
-* globally-style properties
-* reachability probabilities
-* expected steps
-
----
-
-## `src/safeland/product.py`
-
-Constructs the product between the environment and the temporal-logic
-monitor.
-
-The resulting structure is used by the shield and verification components.
-
----
-
-## `src/safeland/shield.py`
-
-Safety-shield implementation.
-
-Includes:
-
-* shield synthesis
-* sure shields
-* probabilistic shields
-* allowed-action computation
-* certificate generation
-* reserve-map generation
-
----
-
-## `src/safeland/rl.py`
-
-Reinforcement-learning implementation.
-
-The current implementation provides:
-
-* tabular Q-learning
-* shield-aware action selection
-* ε-greedy exploration
-* constrained action selection
-* deterministic training support
-
-No external dataset is required for training.
-
----
-
-## `src/safeland/verification.py`
-
-Verification and certification utilities.
-
-Includes:
-
-* closed-loop DTMC construction
-* closed-loop Kripke structures
-* CTL verification
-* PCTL verification
-* statistical model checking
-* counterexample generation
-
----
-
-## `src/safeland/experiment.py`
-
-Experiment runner.
-
-Provides:
-
-* multiple random seeds
-* multiple methods
-* experiment configuration
-* result collection
-* confidence intervals
-* summary tables
-* reproducible artifacts
-
----
-
-## `src/safeland/plots.py`
-
-Plotting utilities.
-
-Figures are generated from stored experiment results rather than from
-hard-coded values.
-
----
-
-# Installation
-
-## 1. Clone the repository
+**Requirements:** Python ≥ 3.10, NumPy ≥ 1.24, SciPy ≥ 1.10, PyYAML ≥ 6.0, Matplotlib ≥ 3.7, pytest ≥ 8.0 (tests only).
 
 ```bash
-git clone <repository-url>
-cd SafeLand
+cd CertiLand
+python -m venv .venv && source .venv/bin/activate   # optional
+pip install -e ".[test]"
 ```
 
 ---
 
-## 2. Create an environment
-
-Using Conda:
+## 🚀 Quick Start
 
 ```bash
-conda create -n safeland python=3.10 -y
-conda activate safeland
-```
-
-Or use any compatible Python environment.
-
----
-
-## 3. Install the package
-
-```bash
-pip install -e .
-```
-
-For development dependencies:
-
-```bash
-pip install -e ".[dev]"
+pytest                                        # run the test suite
+python -m certiland spec                      # print the LTL monitor
+python -m certiland shield                    # synthesize and certify the shield
+python -m certiland run --set experiment.name=main
 ```
 
 ---
 
-# Quick Start
+## 🧪 Usage
 
-After installation, run the test suite:
+### Run an experiment
 
 ```bash
-pytest
+python -m certiland run --config configs/default.yaml --set experiment.name=main
 ```
 
-Then inspect the temporal-logic monitor:
+### Override configuration values
 
 ```bash
-python -m safeland spec
+python -m certiland run --set world.wind_prob=0.4 --set rl.episodes=50000
 ```
 
-Run the default experiment:
+### Change the temporal-logic specification
 
 ```bash
-python -m safeland run --set experiment.name=main
+python -m certiland run --set 'spec.safety_ltl=G(!crash & !nfz) & G(low -> F[<=5] landed)'
 ```
 
-Summarize an existing experiment:
+### Summarize and plot a finished run
 
 ```bash
-python -m safeland summarize results/main
+python -m certiland summarize results/main
+python -m certiland plot results/main
 ```
 
-Regenerate figures:
+### Additional experiments
 
 ```bash
-python -m safeland plot results/main
+python scripts/experiments.py logic noltl bounded mismatch dqn lambda bound robust
+python scripts/case_studies.py
+python scripts/tables.py results
 ```
 
 ---
 
-# Usage
-
-## Run an Experiment
-
-The main experiment entry point is:
-
-```bash
-python -m safeland run
-```
-
-The default configuration is:
-
-```text
-configs/default.yaml
-```
-
-A different experiment name can be supplied with:
-
-```bash
-python -m safeland run \
-    --set experiment.name=main
-```
-
----
-
-## Override Configuration Values
-
-Configuration values can be changed without modifying source code.
-
-For example:
-
-```bash
-python -m safeland run \
-    --set world.wind_prob=0.4 \
-    --set rl.episodes=50000
-```
-
-Multiple values can be supplied in the same command.
-
----
-
-## Change the Temporal Specification
-
-The specification can also be supplied through configuration overrides.
-
-For example:
-
-```bash
-python -m safeland run \
-    --set 'spec.safety_ltl=G(!crash & !nfz) & G(low -> F[<=5] landed)'
-```
-
-Malformed formulas and unknown atomic propositions are rejected by the
-configuration and parsing layer.
-
----
-
-# Shield Generation
-
-Generate the configured shield and its associated artifacts:
-
-```bash
-python -m safeland shield
-```
-
-This produces the shield information used by the subsequent learning and
-verification stages.
-
----
-
-# Temporal-Logic Monitor
-
-To inspect the monitor generated from the configured specification:
-
-```bash
-python -m safeland spec
-```
-
-This command is useful for checking the parsed specification and monitor
-construction independently of the learning pipeline.
-
----
-
-# Verification
-
-The repository provides verification utilities for the learned policy.
-
-The verification pipeline can construct the corresponding closed-loop
-structures and evaluate the configured properties.
-
-The relevant implementation is located at:
-
-```text
-src/safeland/verification.py
-```
-
-The verification module also supports counterexample generation when a
-configured property does not hold.
-
----
-
-# Reproducibility
-
-The repository includes a complete reproduction script:
+## 🔁 Reproducibility
 
 ```bash
 bash scripts/reproduce.sh
 ```
 
-The script provides a convenient way to execute the configured experiment
-workflow.
+Each run writes to `results/<name>/`:
 
-For individual stages, the commands can also be executed manually.
-
----
-
-# Experiment Outputs
-
-Each experiment stores its configuration and generated artifacts under the
-selected results directory.
-
-A typical experiment directory contains:
-
-```text
-results/<experiment>/
-│
-├── config.yaml
-├── environment.json
-├── shields.json
-├── baselines.json
-│
-└── <seed>/
-    ├── metrics.json
-    ├── train_curve.csv
-    └── policy.npy
-```
-
-### `config.yaml`
-
-Stores the configuration used for the run, including the configuration digest.
-
-### `environment.json`
-
-Stores environment and software information associated with the experiment.
-
-### `shields.json`
-
-Stores shield synthesis information and certificate data.
-
-### `baselines.json`
-
-Stores baseline configuration and results.
-
-### `metrics.json`
-
-Stores per-run evaluation metrics.
-
-### `train_curve.csv`
-
-Stores training curves in tabular form.
-
-### `policy.npy`
-
-Stores the resulting policy representation.
+| File | Content |
+|---|---|
+| `config.yaml` | configuration used for the run |
+| `environment.json` | software versions |
+| `shields.json` | shield synthesis statistics and certificate |
+| `baselines.json` | baseline policies |
+| `<method>/seed_<i>/metrics.json` | per-seed metrics |
+| `<method>/seed_<i>/train_curve.csv` | training curve |
+| `<method>/seed_<i>/policy.npy` | learned policy |
 
 ---
 
-# Testing
-
-The repository includes an automated test suite.
-
-Run:
+## ✅ Testing
 
 ```bash
 pytest
 ```
 
-The tests cover the main components of the implementation, including:
-
-* temporal-logic processing
-* formula progression
-* CTL operators
-* PCTL calculations
-* product construction
-* shield synthesis
-* certificate validation
-* transition dynamics
-* reinforcement-learning behavior
-* verification
-* statistical model checking
-* reproducibility
-
-The repository also includes continuous integration:
-
-```text
-.github/workflows/ci.yml
-```
+| Component | Checked against |
+|---|---|
+| LTL progression and monitor | independent LTL semantics |
+| CTL operators | brute-force path enumeration |
+| PCTL probabilities and expected steps | long-horizon iteration |
+| Shield maximality | independent attractor computation |
+| Certificate | deliberately broken shields |
+| Shielded learning | random play under the shield |
 
 ---
 
-# Development
+## 🛠️ Command Reference
 
-Install development dependencies:
-
-```bash
-pip install -e ".[dev]"
-```
-
-Run the complete test suite:
-
-```bash
-pytest
-```
-
-Run a specific test file:
-
-```bash
-pytest tests/<test_file>.py
-```
-
-For development, it is recommended to run the test suite after modifying
-logic, shield, learning, or verification components.
+| Task | Command |
+|---|---|
+| Install | `pip install -e ".[test]"` |
+| Run tests | `pytest` |
+| Print monitor | `python -m certiland spec` |
+| Synthesize shield | `python -m certiland shield` |
+| Run experiment | `python -m certiland run` |
+| Override configuration | `python -m certiland run --set key=value` |
+| Summarize results | `python -m certiland summarize results/<name>` |
+| Generate plots | `python -m certiland plot results/<name>` |
+| Reproduce all experiments | `bash scripts/reproduce.sh` |
 
 ---
 
-# Configuration
+## 📄 License
 
-The default configuration is located at:
-
-```text
-configs/default.yaml
-```
-
-Configuration is intentionally kept separate from the implementation.
-
-This allows experiments to be modified without changing the source code.
-
-The main configurable components include:
-
-```text
-world
-spec
-rl
-experiment
-```
-
-Additional configuration fields can be inspected directly in:
-
-```text
-configs/default.yaml
-```
-
----
-
-# Reproducible Artifacts
-
-For each experiment, the repository records the configuration and generated
-artifacts required to inspect the run.
-
-A recommended workflow is:
-
-```text
-Configuration
-      │
-      ▼
-Shield Generation
-      │
-      ▼
-RL Training
-      │
-      ▼
-Verification
-      │
-      ▼
-Saved Results
-      │
-      ├── Metrics
-      ├── Training Curves
-      ├── Policy
-      ├── Certificates
-      └── Summary Tables
-```
-
----
-
-# Minimal Command Reference
-
-| Task                             | Command                                       |
-| -------------------------------- | --------------------------------------------- |
-| Install                          | `pip install -e .`                            |
-| Install development dependencies | `pip install -e ".[dev]"`                     |
-| Run tests                        | `pytest`                                      |
-| Print specification/monitor      | `python -m safeland spec`                     |
-| Generate shield                  | `python -m safeland shield`                   |
-| Run experiment                   | `python -m safeland run`                      |
-| Override configuration           | `python -m safeland run --set key=value`      |
-| Summarize results                | `python -m safeland summarize results/<name>` |
-| Generate plots                   | `python -m safeland plot results/<name>`      |
-| Reproduce workflow               | `bash scripts/reproduce.sh`                   |
-
----
-
-# Repository Design
-
-The implementation is organized around the following software flow:
-
-```text
-Environment
-     │
-     ▼
-Temporal Specification
-     │
-     ▼
-Logic Monitor
-     │
-     ▼
-Product Model
-     │
-     ▼
-Shield
-     │
-     ▼
-Reinforcement Learning
-     │
-     ▼
-Closed-Loop Verification
-     │
-     ▼
-Experiment Artifacts
-```
-
-Each stage is implemented as a separate module so that it can be inspected,
-tested, and executed independently.
-
----
-
-# Requirements
-
-The implementation is designed for a standard Python environment and uses
-NumPy/SciPy-based computation.
-
-No external dataset is required.
-
-For the exact package versions used for a particular release, refer to:
-
-```text
-pyproject.toml
-```
-
----
-
-# License
-
-See [`LICENSE`](LICENSE) for the license applicable to this repository.
-
----
+Released under the [MIT License](LICENSE).
 
 <div align="center">
 
-### SafeLand
-
-**Formal Logic · Safety Shielding · Reinforcement Learning · Verification**
+**🧭 LTL · 🛡️ Shielding · 🤖 Reinforcement Learning · ✅ CTL · 📊 PCTL**
 
 </div>
